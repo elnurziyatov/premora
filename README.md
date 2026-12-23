@@ -1,6 +1,6 @@
-# 👑 PREMORA
+# PREMORA
 
-**Premium Experience, Without Limits.**
+[![CI](https://github.com/elnurziyatov/premora/actions/workflows/ci.yml/badge.svg)](https://github.com/elnurziyatov/premora/actions/workflows/ci.yml)
 
 PREMORA is a Telegram digital marketplace: a bot plus a **Telegram Mini App** shop. It sells Telegram
 Premium, Telegram Stars and Telegram Gifts, priced in **Uzbek so'm (UZS)** and paid from an in-app
@@ -11,6 +11,26 @@ and conversion it brings in. More sources can be added later from the admin pane
 - Python 3.12 · aiogram 3 · async SQLAlchemy 2 · PostgreSQL · Redis · Alembic · aiohttp
 - Interface in English, Uzbek and Russian (English by default; each user can switch)
 - Docker and Railway ready, with health checks and graceful shutdown
+
+<p>
+  <img src="docs/screenshots/home-dark.png" width="24%" alt="Home screen">
+  <img src="docs/screenshots/catalog-stars-dark.png" width="24%" alt="Catalog with Telegram Stars packages">
+  <img src="docs/screenshots/checkout-gift-dark.png" width="24%" alt="Checkout of a gift">
+  <img src="docs/screenshots/wallet-dark.png" width="24%" alt="Wallet with its history">
+</p>
+
+## Where to look first
+
+- **Money moves once.** A top-up is credited exactly once, whatever the provider retries:
+  [`payments/payme.py`](app/payments/payme.py), [`services/topup_service.py`](app/services/topup_service.py).
+- **No deadlocks between money operations.** Rows are always locked in the order user → order → payment.
+- **One state machine for orders:** [`services/order_state.py`](app/services/order_state.py).
+- **Mini App sign-in** checks Telegram's `initData` signature on the server:
+  [`webapp_api/auth.py`](app/webapp_api/auth.py).
+
+The project was built with Claude Code as the coding assistant, and the commit history shows it. The
+[design document](docs/superpowers/specs/2026-12-07-premora-mini-app-design.md) and the
+[plan](docs/superpowers/plans/2026-12-07-premora-mini-app.md) behind the Mini App are in the repository.
 
 ---
 
@@ -84,7 +104,7 @@ payment**.
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env        # fill in BOT_TOKEN, BOT_USERNAME, ADMIN_USER_IDS
+# create .env first: BOT_TOKEN, BOT_USERNAME and ADMIN_USER_IDS are required, see Configuration
 ```
 
 ```bash
@@ -120,7 +140,7 @@ pip install -r requirements-dev.txt
 ```
 
 ```bash
-cp .env.example .env   # set DATABASE_URL to your local database
+# create .env: the required variables plus DATABASE_URL of your local database
 ```
 
 ```bash
@@ -139,7 +159,8 @@ Without `WEBHOOK_BASE_URL` the bot uses long polling, so it runs on a laptop wit
 
 ## Configuration
 
-Every setting is an environment variable; see [`.env.example`](.env.example). The important ones:
+Every setting is an environment variable, read from the environment or from `.env` (git-ignored, never
+commit it):
 
 | Variable | Required | Description |
 |---|---|---|
@@ -150,6 +171,13 @@ Every setting is an environment variable; see [`.env.example`](.env.example). Th
 | `REDIS_URL` | recommended | FSM storage and shared rate limits. Without it, both are kept in memory. |
 | `SUPPORT_USERNAME` | – | Public support contact (it can also be changed in `/admin → ⚙️ Settings`). |
 | `WEBHOOK_BASE_URL`, `WEBHOOK_SECRET` | – | Enable webhook mode (`WEBHOOK_SECRET` is checked on every request). |
+| `ENVIRONMENT`, `LOG_LEVEL`, `LOG_JSON` | – | `development`, `INFO`, `true` by default. |
+| `PORT` | – | Web server port (default 8080). |
+| `WEBHOOK_PATH` | – | Default `/telegram/webhook`. |
+| `PARTNER_API_ENABLED`, `PARTNER_API_RATE_LIMIT_PER_MINUTE` | – | Partner API switch and its limit (default 120). |
+| `DEFAULT_LANGUAGE` | – | `en`, `uz` or `ru` (default `en`). |
+| `MAX_OPEN_ORDERS_PER_USER` | – | Default 5. |
+| `RATE_LIMIT_UPDATES`, `RATE_LIMIT_WINDOW_SECONDS` | – | Flood control: 6 updates in 3 seconds by default. |
 | `ORDER_EXPIRY_MINUTES` | – | Unpaid orders are cancelled after this many minutes (default 30). |
 | `WEBAPP_URL` | ✅ for the shop | Public URL of the Mini App, e.g. `https://premora.up.railway.app/app/`. |
 | `WEBAPP_DIST_DIR` | – | Where the built frontend lives (default `webapp/dist`). |
@@ -301,8 +329,7 @@ admin-managed promo, sends it only in private chats, and caps how often each use
 
 ## Deploying to Railway
 
-1. Create a project from this repository and set the service **Root Directory** to `premora`.
-   Railway then builds the `Dockerfile` (see `railway.toml`).
+1. Create a project from this repository. Railway builds the `Dockerfile` (see `railway.toml`).
 2. Add the **PostgreSQL** and **Redis** plugins, then reference their URLs as `DATABASE_URL` and
    `REDIS_URL`.
 3. Set `BOT_TOKEN`, `BOT_USERNAME`, `ADMIN_USER_IDS` and `SUPPORT_USERNAME`.
